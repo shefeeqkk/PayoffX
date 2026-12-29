@@ -6,7 +6,6 @@ import {
   EyeOff,
   KeyRound,
   Lock,
-  Terminal,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
@@ -115,7 +114,7 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
     setErrorMsg(null);
 
     if (!isSupabaseConfigured) {
-      setErrorMsg('Supabase environment variables are missing. See setup instructions below.');
+      setErrorMsg('Service is temporarily unavailable. Please try again later.');
       return;
     }
 
@@ -288,32 +287,6 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
             Track loans, credit cards, and payoff progress in one place.
           </p>
         </div>
-
-        {/* Missing Supabase config notice */}
-        {!isSupabaseConfigured && (
-          <div className="mb-5 rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-100">
-            <div className="mb-1.5 flex items-center gap-2 font-medium text-amber-900 dark:text-amber-200">
-              <Terminal className="h-4 w-4 shrink-0" />
-              Supabase Configuration Required
-            </div>
-            <p className="leading-relaxed text-amber-800 dark:text-amber-100/80">
-              Copy{' '}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono dark:bg-black/40">
-                .env.example
-              </code>{' '}
-              to{' '}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono dark:bg-black/40">
-                .env
-              </code>{' '}
-              with your <code className="font-mono">VITE_SUPABASE_URL</code> and{' '}
-              <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>, execute{' '}
-              <code className="rounded bg-amber-100 px-1.5 py-0.5 font-mono dark:bg-black/40">
-                supabase/schema.sql
-              </code>
-              , and disable email confirmation in Supabase Auth.
-            </p>
-          </div>
-        )}
 
         <SpotlightCard tone="indigo" className="p-6 sm:p-7">
           {!mfaRequired ? (
