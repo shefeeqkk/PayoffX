@@ -83,6 +83,61 @@ export function mergeSnapshotsWithLive(
   }));
 }
 
+export interface AutoSaveCandidate {
+  month: string;
+  loanDue: number;
+  cardDue: number;
+  totalDue: number;
+}
+
+/**
+ * Determines if a month-end snapshot should be auto-saved client-side.
+ * - On the last day of the month: saves the current month if missing.
+ * - In a new month: saves the previous month if missing (never overwrites existing).
+ * Returns null if the user has no loans or cards.
+ */
+export function getAutoSaveSnapshotCandidate(
+  snapshots: MonthlySnapshot[],
+  loans: TermLoan[],
+  cards: CreditCard[],
+  referenceDate = new Date()
+): AutoSaveCandidate | null {
+  if (loans.length === 0 && cards.length === 0) return null;
+
+  const tomorrow = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() + 1
+  );
+  const isLastDayOfMonth = tomorrow.getMonth() !== referenceDate.getMonth();
+
+  const targetDate = isLastDayOfMonth
+    ? new Date(referenceDate.getFullYear(), referenceDate.getMonth(), 1)
+    : new Date(referenceDate.getFullYear(), referenceDate.getMonth() - 1, 1);
+
+  const targetMonth = getCurrentMonthLabel(targetDate);
+  const targetSortKey = parseMonthLabel(targetMonth);
+
+  const alreadyExists = snapshots.some(
+    (s) => parseMonthLabel(s.month) === targetSortKey
+  );
+  if (alreadyExists) return null;
+
+  // On non-month-end days, only backfill previous month if the user has at least 1 saved snapshot
+  // (avoids unexpectedly inventing a past month for a brand-new account added mid-month).
+  if (!isLastDayOfMonth && snapshots.length === 0) return null;
+
+  const loanDue = loans.reduce((sum, l) => sum + Math.max(0, l.balanceAmount), 0);
+  const cardDue = cards.reduce((sum, c) => sum + Math.max(0, c.dueAmount), 0);
+
+  return {
+    month: targetMonth,
+    loanDue,
+    cardDue,
+    totalDue: loanDue + cardDue,
+  };
+}
+
 export function computeSummaryKPIs(
   loans: TermLoan[],
   cards: CreditCard[],

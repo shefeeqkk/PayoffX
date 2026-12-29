@@ -28,7 +28,7 @@ import {
   importHouseholdKey,
 } from './lib/crypto';
 import { formatINR } from './lib/format';
-import { computeSummaryKPIs, mergeSnapshotsWithLive } from './lib/metrics';
+import { computeSummaryKPIs, getAutoSaveSnapshotCandidate, mergeSnapshotsWithLive } from './lib/metrics';
 import {
   createHouseholdRecord,
   deleteAllUserRecords,
@@ -261,7 +261,12 @@ export default function App() {
       setCards(loadedCards);
       setSnapshots(loadedSnapshots);
       setUserProfile(loadedProfile);
-      return loadedLoans.length + loadedCards.length + loadedSnapshots.length;
+      return {
+        count: loadedLoans.length + loadedCards.length + loadedSnapshots.length,
+        loans: loadedLoans,
+        cards: loadedCards,
+        snapshots: loadedSnapshots,
+      };
     },
     []
   );
@@ -355,13 +360,45 @@ export default function App() {
         setHousehold(resolvedHh);
         setHouseholdKey(resolvedHhKey);
 
-        const count = await loadVaultData(
+        const loaded = await loadVaultData(
           payload.userId,
           payload.cryptoKey,
           resolvedHhKey,
           resolvedHh?.id ?? null
         );
-        pushToast('Signed in', 'success', `${count} records loaded.`);
+        pushToast('Signed in', 'success', `${loaded.count} records loaded.`);
+
+        // Client-side month-end auto-save (never overwrites manual snapshots)
+        const candidate = getAutoSaveSnapshotCandidate(
+          loaded.snapshots,
+          loaded.loans,
+          loaded.cards
+        );
+        if (candidate) {
+          const autoRecord: MonthlySnapshot = {
+            id: crypto.randomUUID(),
+            month: candidate.month,
+            loanDue: candidate.loanDue,
+            cardDue: candidate.cardDue,
+            totalDue: candidate.totalDue,
+          };
+          const keyForSave = resolvedHhKey ?? payload.cryptoKey;
+          const { ciphertext, iv } = await encryptJson(keyForSave, autoRecord);
+          await upsertEncryptedRecord({
+            id: autoRecord.id,
+            user_id: payload.userId,
+            household_id: resolvedHh?.id ?? null,
+            record_type: 'snapshot',
+            ciphertext,
+            iv,
+          });
+          setSnapshots((prev) => [...prev, autoRecord]);
+          pushToast(
+            `Auto-saved ${candidate.month}`,
+            'info',
+            `Month-end snapshot recorded (${formatINR(candidate.totalDue)}).`
+          );
+        }
       } catch (err) {
         pushToast(
           'Decryption warning',

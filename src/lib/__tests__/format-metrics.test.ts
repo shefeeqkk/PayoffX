@@ -12,6 +12,7 @@ import {
   computeLoanMetrics,
   computeSnapshotsWithMoM,
   computeSummaryKPIs,
+  getAutoSaveSnapshotCandidate,
   mergeSnapshotsWithLive,
 } from '../metrics';
 
@@ -123,5 +124,45 @@ describe('metric selectors', () => {
     expect(overridden).toHaveLength(1);
     expect(overridden[0].isLive).toBeUndefined();
     expect(overridden[0].totalDue).toBe(410000);
+  });
+
+  it('auto-saves month-end snapshot without overwriting manual entries', () => {
+    const loans = [{ id: 'l1', name: 'L', totalAmount: 500000, balanceAmount: 400000 }];
+    const cards = [{ id: 'c1', name: 'C', totalLimit: 100000, dueAmount: 25000 }];
+
+    // Empty account -> never auto-saves
+    expect(getAutoSaveSnapshotCandidate([], [], [], new Date('2026-12-31T12:00:00Z'))).toBeNull();
+
+    // Last day of month with no snapshot -> auto-saves Dec 2026
+    const lastDay = getAutoSaveSnapshotCandidate([], loans, cards, new Date('2026-12-31T12:00:00Z'));
+    expect(lastDay).toEqual({
+      month: 'Dec 2026',
+      loanDue: 400000,
+      cardDue: 25000,
+      totalDue: 425000,
+    });
+
+    // Last day of month with existing Dec 2026 snapshot -> does NOT overwrite
+    expect(
+      getAutoSaveSnapshotCandidate(
+        [{ id: 's1', month: 'Dec 2026', totalDue: 410000 }],
+        loans,
+        cards,
+        new Date('2026-12-31T12:00:00Z')
+      )
+    ).toBeNull();
+
+    // Mid-month new account with 0 snapshots -> does NOT invent past month
+    expect(getAutoSaveSnapshotCandidate([], loans, cards, new Date('2027-01-05T12:00:00Z'))).toBeNull();
+
+    // New month with prior history -> auto-saves previous month (Dec 2026) if missing
+    const newMonth = getAutoSaveSnapshotCandidate(
+      [{ id: 's1', month: 'Nov 2026', totalDue: 460000 }],
+      loans,
+      cards,
+      new Date('2027-01-02T12:00:00Z')
+    );
+    expect(newMonth?.month).toBe('Dec 2026');
+    expect(newMonth?.totalDue).toBe(425000);
   });
 });
