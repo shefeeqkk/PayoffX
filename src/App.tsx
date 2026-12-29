@@ -5,6 +5,7 @@ import { CardsSection } from './components/CardsSection';
 import { Header } from './components/Header';
 import { KpiStrip } from './components/KpiStrip';
 import { LoansSection } from './components/LoansSection';
+import { MonthDataSection } from './components/MonthDataSection';
 import { ProfileModal } from './components/ProfileModal';
 import { TrajectorySection } from './components/TrajectorySection';
 import { FloatingDock } from './components/ui/FloatingDock';
@@ -426,6 +427,26 @@ export default function App() {
     }
   };
 
+  // Export Excel report with tables, formulas & embedded chart
+  const handleExportExcel = async () => {
+    try {
+      const { exportPayoffXExcel } = await import('./lib/excelExport');
+      await exportPayoffXExcel({
+        accountName: userProfile?.displayName?.trim() || username,
+        loans,
+        cards,
+        snapshots,
+      });
+      pushToast('Excel report exported', 'success', 'Downloaded .xlsx with tables and chart.');
+    } catch (err) {
+      pushToast(
+        'Export failed',
+        'error',
+        err instanceof Error ? err.message : 'Unable to generate Excel report.'
+      );
+    }
+  };
+
   // Export decrypted JSON backup
   const handleExport = () => {
     const bundle: ExportBundle = {
@@ -546,7 +567,7 @@ export default function App() {
   };
 
   const kpis = useMemo(() => computeSummaryKPIs(loans, cards, snapshots), [loans, cards, snapshots]);
-  const trajectoryPointCount = useMemo(
+  const monthCount = useMemo(
     () => mergeSnapshotsWithLive(snapshots, loans, cards).length,
     [snapshots, loans, cards]
   );
@@ -579,7 +600,7 @@ export default function App() {
               onChange={setActiveView}
               loanCount={loans.length}
               cardCount={cards.length}
-              snapshotCount={trajectoryPointCount}
+              monthCount={monthCount}
             />
 
             <AnimatePresence mode="wait">
@@ -631,13 +652,11 @@ export default function App() {
                   />
                 )}
 
-                {activeView === 'trajectory' && (
-                  <TrajectorySection
+                {activeView === 'months' && (
+                  <MonthDataSection
                     snapshots={snapshots}
                     loans={loans}
                     cards={cards}
-                    theme={theme}
-                    showGrid={true}
                     onAdd={() => setSnapshotModal({ open: true, initial: null })}
                     onEdit={(snap) => setSnapshotModal({ open: true, initial: snap })}
                     onDelete={(snap) =>
@@ -663,6 +682,7 @@ export default function App() {
             onSaveProfile={handleSaveProfile}
             onChangeTheme={setTheme}
             onOpenSecurity={() => setSecurityOpen(true)}
+            onExportExcel={() => void handleExportExcel()}
             onExport={handleExport}
             onImportFile={(file) => void handleImportFile(file)}
             onInstallPwa={() => void handleInstallPwa()}

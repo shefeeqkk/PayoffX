@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { CreditCard, Landmark, LayoutGrid, TrendingDown } from 'lucide-react';
+import { CalendarRange, CreditCard, Landmark, LayoutGrid } from 'lucide-react';
 import type { ComponentType } from 'react';
 import type { ActiveView } from '../../lib/types';
 
@@ -16,7 +16,7 @@ interface FloatingDockProps {
   onChange: (view: ActiveView) => void;
   loanCount: number;
   cardCount: number;
-  snapshotCount: number;
+  monthCount: number;
 }
 
 export function FloatingDock({
@@ -24,13 +24,13 @@ export function FloatingDock({
   onChange,
   loanCount,
   cardCount,
-  snapshotCount,
+  monthCount,
 }: FloatingDockProps) {
   const items: DockItem[] = [
     { id: 'overview', label: 'Overview', mobileLabel: 'Overview', icon: LayoutGrid },
     { id: 'loans', label: 'Term Loans', mobileLabel: 'Loans', icon: Landmark, count: loanCount },
     { id: 'cards', label: 'Credit Cards', mobileLabel: 'Cards', icon: CreditCard, count: cardCount },
-    { id: 'trajectory', label: 'Trajectory', mobileLabel: 'Trend', icon: TrendingDown, count: snapshotCount },
+    { id: 'months', label: 'Month Data', mobileLabel: 'Months', icon: CalendarRange, count: monthCount },
   ];
 
   return (

@@ -1,6 +1,6 @@
 export type RecordType = 'loan' | 'card' | 'snapshot' | 'profile';
 
-export type ActiveView = 'overview' | 'loans' | 'cards' | 'trajectory';
+export type ActiveView = 'overview' | 'loans' | 'cards' | 'months';
 
 export interface TermLoan {
   id: string;

@@ -1,6 +1,7 @@
 import {
   Camera,
   Download,
+  FileSpreadsheet,
   LogOut,
   Moon,
   ShieldCheck,
@@ -26,6 +27,7 @@ interface ProfileModalProps {
   onSaveProfile: (data: { displayName: string; avatarDataUrl?: string }) => Promise<void>;
   onChangeTheme: (mode: ThemeMode) => void;
   onOpenSecurity: () => void;
+  onExportExcel: () => void;
   onExport: () => void;
   onImportFile: (file: File) => void;
   onInstallPwa: () => void;
@@ -43,6 +45,7 @@ export function ProfileModal({
   onSaveProfile,
   onChangeTheme,
   onOpenSecurity,
+  onExportExcel,
   onExport,
   onImportFile,
   onInstallPwa,
@@ -249,6 +252,14 @@ export function ProfileModal({
             >
               <ShieldCheck className="h-4 w-4 text-slate-400 dark:text-zinc-400" />
               <span className="flex-1">Security &amp; 2FA</span>
+            </button>
+            <button
+              type="button"
+              onClick={onExportExcel}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-emerald-700 transition-colors hover:bg-emerald-50/70 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+            >
+              <FileSpreadsheet className="h-4 w-4" />
+              <span className="flex-1 font-medium">Export Report (Excel .xlsx)</span>
             </button>
             <button
               type="button"
