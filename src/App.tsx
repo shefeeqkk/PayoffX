@@ -8,7 +8,7 @@ import { LoansSection } from './components/LoansSection';
 import { MonthDataSection } from './components/MonthDataSection';
 import { ProfileModal } from './components/ProfileModal';
 import { TrajectorySection } from './components/TrajectorySection';
-import { FloatingDock } from './components/ui/FloatingDock';
+import { FloatingDock, MobileBottomNav } from './components/ui/FloatingDock';
 import { ToastContainer } from './components/ui/ToastContainer';
 import {
   AmountActionModal,
@@ -592,9 +592,7 @@ export default function App() {
             onOpenProfile={() => setProfileOpen(true)}
           />
 
-          <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 pt-5 pb-24 sm:space-y-8 sm:px-6 sm:py-8 md:pb-10 lg:px-8">
-            <KpiStrip kpis={kpis} />
-
+          <main className="mx-auto w-full max-w-7xl flex-1 space-y-5 px-3.5 pt-4 pb-24 sm:space-y-7 sm:px-6 sm:py-8 md:pb-10 lg:px-8">
             <FloatingDock
               activeView={activeView}
               onChange={setActiveView}
@@ -610,21 +608,24 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-10"
+                className="space-y-5 sm:space-y-7"
               >
                 {activeView === 'overview' && (
-                  <TrajectorySection
-                    snapshots={snapshots}
-                    loans={loans}
-                    cards={cards}
-                    theme={theme}
-                    showGrid={false}
-                    onAdd={() => setSnapshotModal({ open: true, initial: null })}
-                    onEdit={(snap) => setSnapshotModal({ open: true, initial: snap })}
-                    onDelete={(snap) =>
-                      setDeleteTarget({ type: 'snapshot', id: snap.id, label: snap.month })
-                    }
-                  />
+                  <>
+                    <KpiStrip kpis={kpis} />
+                    <TrajectorySection
+                      snapshots={snapshots}
+                      loans={loans}
+                      cards={cards}
+                      theme={theme}
+                      showGrid={false}
+                      onAdd={() => setSnapshotModal({ open: true, initial: null })}
+                      onEdit={(snap) => setSnapshotModal({ open: true, initial: snap })}
+                      onDelete={(snap) =>
+                        setDeleteTarget({ type: 'snapshot', id: snap.id, label: snap.month })
+                      }
+                    />
+                  </>
                 )}
 
                 {activeView === 'loans' && (
@@ -788,6 +789,16 @@ export default function App() {
       )}
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
+      {isUnlocked && (
+        <MobileBottomNav
+          activeView={activeView}
+          onChange={setActiveView}
+          loanCount={loans.length}
+          cardCount={cards.length}
+          monthCount={monthCount}
+        />
+      )}
     </div>
   );
 }
