@@ -717,11 +717,56 @@ export default function App() {
     if (!household || !userId || !cryptoKey) return;
     setSyncing(true);
     try {
+      const isSoleMember = household.members.length <= 1;
+
+      // If sole member is leaving, migrate records back to personal key before deleting household
+      if (isSoleMember) {
+        for (const l of loans) {
+          const { ciphertext, iv } = await encryptJson(cryptoKey, l);
+          await upsertEncryptedRecord({
+            id: l.id,
+            user_id: userId,
+            household_id: null,
+            record_type: 'loan',
+            ciphertext,
+            iv,
+          });
+        }
+        for (const c of cards) {
+          const { ciphertext, iv } = await encryptJson(cryptoKey, c);
+          await upsertEncryptedRecord({
+            id: c.id,
+            user_id: userId,
+            household_id: null,
+            record_type: 'card',
+            ciphertext,
+            iv,
+          });
+        }
+        for (const s of snapshots) {
+          const { ciphertext, iv } = await encryptJson(cryptoKey, s);
+          await upsertEncryptedRecord({
+            id: s.id,
+            user_id: userId,
+            household_id: null,
+            record_type: 'snapshot',
+            ciphertext,
+            iv,
+          });
+        }
+      }
+
       await leaveHouseholdMember(household.id, userId);
       setHousehold(null);
       setHouseholdKey(null);
       await loadVaultData(userId, cryptoKey, null, null);
-      pushToast('Left household', 'info', 'Switched back to your personal space.');
+      pushToast(
+        'Left household',
+        'info',
+        isSoleMember
+          ? 'Empty household deleted and data moved back to your personal account.'
+          : 'Switched back to your personal space.'
+      );
     } finally {
       setSyncing(false);
     }

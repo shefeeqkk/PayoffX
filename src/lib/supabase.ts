@@ -91,7 +91,7 @@ export async function upsertEncryptedRecord(payload: {
     iv: payload.iv,
     updated_at: new Date().toISOString(),
   };
-  if (payload.household_id) {
+  if (payload.household_id !== undefined) {
     row.household_id = payload.household_id;
   }
   const { error } = await sb.from('vault_records').upsert(row, { onConflict: 'id' });
@@ -320,5 +320,15 @@ export async function leaveHouseholdMember(
     .eq('user_id', userId);
   if (error) {
     throw new Error(error.message ?? 'Unable to leave household.');
+  }
+
+  // If no members remain, clean up the empty household row
+  const { count } = await sb
+    .from('household_members')
+    .select('user_id', { count: 'exact', head: true })
+    .eq('household_id', householdId);
+
+  if (count === 0) {
+    await sb.from('households').delete().eq('id', householdId);
   }
 }
