@@ -69,6 +69,7 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
   const [joinOpen, setJoinOpen] = useState(false);
   const [hhCode, setHhCode] = useState('');
   const [hhPassphrase, setHhPassphrase] = useState('');
+  const [showHhPassphrase, setShowHhPassphrase] = useState(false);
   const [hhDesignation, setHhDesignation] = useState('Spouse');
 
   // Optional TOTP MFA challenge state
@@ -496,14 +497,28 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
                               >
                                 Shared Passphrase
                               </label>
-                              <input
-                                id="signup-hh-pass"
-                                type="password"
-                                value={hhPassphrase}
-                                onChange={(e) => setHhPassphrase(e.target.value)}
-                                placeholder="Enter shared passphrase"
-                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600"
-                              />
+                              <div className="relative">
+                                <input
+                                  id="signup-hh-pass"
+                                  type={showHhPassphrase ? 'text' : 'password'}
+                                  value={hhPassphrase}
+                                  onChange={(e) => setHhPassphrase(e.target.value)}
+                                  placeholder="Enter shared passphrase"
+                                  className="w-full rounded-xl border border-slate-200 bg-white py-2 pr-9 pl-3 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => setShowHhPassphrase((v) => !v)}
+                                  aria-label={showHhPassphrase ? 'Hide passphrase' : 'Show passphrase'}
+                                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300"
+                                >
+                                  {showHhPassphrase ? (
+                                    <EyeOff className="h-3.5 w-3.5" />
+                                  ) : (
+                                    <Eye className="h-3.5 w-3.5" />
+                                  )}
+                                </button>
+                              </div>
                             </div>
                             <DesignationPicker
                               label="Your Designation"

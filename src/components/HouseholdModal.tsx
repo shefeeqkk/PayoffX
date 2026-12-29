@@ -2,6 +2,8 @@ import {
   Camera,
   Check,
   Copy,
+  Eye,
+  EyeOff,
   LogOut,
   Pencil,
   Trash2,
@@ -52,6 +54,7 @@ export function HouseholdModal({
   const [name, setName] = useState('');
   const [code, setCode] = useState('');
   const [passphrase, setPassphrase] = useState('');
+  const [showPassphrase, setShowPassphrase] = useState(false);
   const [joinDesignation, setJoinDesignation] = useState('Spouse');
 
   // Owner editing household details
@@ -556,15 +559,25 @@ export function HouseholdModal({
                 <label htmlFor="hh-pass" className={LABEL_CLASS}>
                   Shared Invite Passphrase
                 </label>
-                <input
-                  id="hh-pass"
-                  type="password"
-                  required
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  className={INPUT_CLASS}
-                />
+                <div className="relative">
+                  <input
+                    id="hh-pass"
+                    type={showPassphrase ? 'text' : 'password'}
+                    required
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder="Minimum 8 characters"
+                    className={`${INPUT_CLASS} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassphrase((v) => !v)}
+                    aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300"
+                  >
+                    {showPassphrase ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 <p className="mt-1.5 text-[11px] text-slate-500 dark:text-zinc-500">
                   Your partner needs both the generated invite code and this passphrase to join.
                   Your existing loans, cards, and monthly data will sync into the shared space.
@@ -600,15 +613,25 @@ export function HouseholdModal({
                 <label htmlFor="hh-join-pass" className={LABEL_CLASS}>
                   Shared Passphrase
                 </label>
-                <input
-                  id="hh-join-pass"
-                  type="password"
-                  required
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder="Enter shared passphrase"
-                  className={INPUT_CLASS}
-                />
+                <div className="relative">
+                  <input
+                    id="hh-join-pass"
+                    type={showPassphrase ? 'text' : 'password'}
+                    required
+                    value={passphrase}
+                    onChange={(e) => setPassphrase(e.target.value)}
+                    placeholder="Enter shared passphrase"
+                    className={`${INPUT_CLASS} pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassphrase((v) => !v)}
+                    aria-label={showPassphrase ? 'Hide passphrase' : 'Show passphrase'}
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 dark:text-zinc-500 dark:hover:text-zinc-300"
+                  >
+                    {showPassphrase ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
               <DesignationPicker
                 label="Your Designation"
