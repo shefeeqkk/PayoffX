@@ -42,10 +42,23 @@ export interface VaultProfileRow {
 export interface VaultRecordRow {
   id: string;
   user_id: string;
+  household_id?: string | null;
   record_type: RecordType;
   ciphertext: string;
   iv: string;
   updated_at?: string;
+}
+
+export interface HouseholdInfo {
+  id: string;
+  name: string;
+  invite_code: string;
+  role: 'owner' | 'member';
+  members: Array<{
+    user_id: string;
+    username: string;
+    role: 'owner' | 'member';
+  }>;
 }
 
 export interface ExportBundle {

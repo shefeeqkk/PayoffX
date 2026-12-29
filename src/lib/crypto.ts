@@ -138,4 +138,22 @@ export async function verifyKeyCheckToken(
   }
 }
 
+export async function generateHouseholdKeyRaw(): Promise<string> {
+  const raw = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(raw);
+  return bytesToBase64(raw);
+}
+
+export async function importHouseholdKey(rawBase64: string): Promise<CryptoKey> {
+  const subtle = getSubtleCrypto();
+  const raw = base64ToBytes(rawBase64);
+  return subtle.importKey(
+    'raw',
+    raw as BufferSource,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt']
+  );
+}
+
 export { PBKDF2_ITERATIONS, SALT_BYTES, IV_BYTES };

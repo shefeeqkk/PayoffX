@@ -9,23 +9,26 @@ import {
   Sun,
   Trash2,
   Upload,
+  Users,
   X,
 } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { compressAvatarFile, getInitials } from '../lib/avatar';
 import type { ThemeMode } from '../lib/theme';
-import type { UserProfile } from '../lib/types';
+import type { HouseholdInfo, UserProfile } from '../lib/types';
 import { Modal } from './ui/Modal';
 
 interface ProfileModalProps {
   open: boolean;
   username: string;
   profile: UserProfile | null;
+  household: HouseholdInfo | null;
   theme: ThemeMode;
   canInstallPwa: boolean;
   onClose: () => void;
   onSaveProfile: (data: { displayName: string; avatarDataUrl?: string }) => Promise<void>;
   onChangeTheme: (mode: ThemeMode) => void;
+  onOpenHousehold: () => void;
   onOpenSecurity: () => void;
   onExportExcel: () => void;
   onExport: () => void;
@@ -39,11 +42,13 @@ export function ProfileModal({
   open,
   username,
   profile,
+  household,
   theme,
   canInstallPwa,
   onClose,
   onSaveProfile,
   onChangeTheme,
+  onOpenHousehold,
   onOpenSecurity,
   onExportExcel,
   onExport,
@@ -242,6 +247,20 @@ export function ProfileModal({
                 <span className="flex-1 font-medium">Install PayoffX App</span>
               </button>
             )}
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onOpenHousehold();
+              }}
+              className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-slate-700 transition-colors hover:bg-slate-50 dark:text-zinc-200 dark:hover:bg-white/[0.04]"
+            >
+              <Users className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
+              <span className="flex-1">Shared Household</span>
+              <span className="text-[11px] font-medium text-slate-400 dark:text-zinc-500">
+                {household ? household.name : 'Set up'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => {

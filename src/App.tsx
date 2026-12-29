@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AuthGate } from './components/AuthGate';
 import { CardsSection } from './components/CardsSection';
 import { Header } from './components/Header';
+import { HouseholdModal } from './components/HouseholdModal';
 import { KpiStrip } from './components/KpiStrip';
 import { LoansSection } from './components/LoansSection';
 import { MonthDataSection } from './components/MonthDataSection';
@@ -18,15 +19,28 @@ import {
   SecurityModal,
   SnapshotFormModal,
 } from './components/VaultModals';
-import { decryptJson, encryptJson } from './lib/crypto';
+import {
+  decryptJson,
+  deriveVaultKey,
+  encryptJson,
+  generateHouseholdKeyRaw,
+  generateSaltBase64,
+  importHouseholdKey,
+} from './lib/crypto';
 import { formatINR } from './lib/format';
 import { computeSummaryKPIs, mergeSnapshotsWithLive } from './lib/metrics';
 import {
+  createHouseholdRecord,
   deleteAllUserRecords,
   deleteEncryptedRecord,
   fetchEncryptedRecords,
+  fetchHouseholdInfo,
+  fetchMyHouseholdMembership,
   getSupabaseClient,
   isSupabaseConfigured,
+  joinHouseholdMember,
+  leaveHouseholdMember,
+  lookupHouseholdByCode,
   upsertEncryptedRecord,
 } from './lib/supabase';
 import { applyTheme, getInitialTheme, type ThemeMode } from './lib/theme';
@@ -34,6 +48,7 @@ import type {
   ActiveView,
   CreditCard,
   ExportBundle,
+  HouseholdInfo,
   MonthlySnapshot,
   RecordType,
   TermLoan,
@@ -63,6 +78,12 @@ export default function App() {
   const [userId, setUserId] = useState<string | null>(null);
   const [username, setUsername] = useState<string>('');
   const [cryptoKey, setCryptoKey] = useState<CryptoKey | null>(null);
+  const [household, setHousehold] = useState<HouseholdInfo | null>(null);
+  const [householdKey, setHouseholdKey] = useState<CryptoKey | null>(null);
+
+  // Active key for shared financial records (householdKey when joined, else personal cryptoKey)
+  const dataKey = householdKey ?? cryptoKey;
+  const activeHouseholdId = household?.id ?? null;
 
   // Decrypted in-memory collections — strictly empty by default (zero mock data)
   const [loans, setLoans] = useState<TermLoan[]>([]);
@@ -87,6 +108,7 @@ export default function App() {
 
   // Modal state
   const [profileOpen, setProfileOpen] = useState(false);
+  const [householdOpen, setHouseholdOpen] = useState(false);
   const [loanModal, setLoanModal] = useState<{ open: boolean; initial: TermLoan | null }>({
     open: false,
     initial: null,
@@ -132,6 +154,8 @@ export default function App() {
       }
       // Purge volatile key and decrypted financial records immediately
       setCryptoKey(null);
+      setHousehold(null);
+      setHouseholdKey(null);
       setUserId(null);
       setUsername('');
       setLoans([]);
@@ -140,6 +164,7 @@ export default function App() {
       setUserProfile(null);
       setActiveView('overview');
       setProfileOpen(false);
+      setHouseholdOpen(false);
       setLoanModal({ open: false, initial: null });
       setCardModal({ open: false, initial: null });
       setSnapshotModal({ open: false, initial: null });
@@ -193,6 +218,52 @@ export default function App() {
     };
   }, [cryptoKey, lockVault]);
 
+  const loadVaultData = useCallback(
+    async (
+      uid: string,
+      personalKey: CryptoKey,
+      sharedKey: CryptoKey | null,
+      hhId: string | null
+    ) => {
+      const rows = await fetchEncryptedRecords(uid, hhId);
+      const loadedLoans: TermLoan[] = [];
+      const loadedCards: CreditCard[] = [];
+      const loadedSnapshots: MonthlySnapshot[] = [];
+      let loadedProfile: UserProfile | null = null;
+
+      for (const row of rows) {
+        if (row.record_type === 'profile') {
+          if (row.user_id !== uid) continue;
+          const data = await decryptJson<UserProfile>(personalKey, row.ciphertext, row.iv);
+          loadedProfile = { ...data, id: row.id };
+          continue;
+        }
+        const keyToUse = row.household_id && sharedKey ? sharedKey : personalKey;
+        try {
+          if (row.record_type === 'loan') {
+            const data = await decryptJson<TermLoan>(keyToUse, row.ciphertext, row.iv);
+            loadedLoans.push({ ...data, id: row.id });
+          } else if (row.record_type === 'card') {
+            const data = await decryptJson<CreditCard>(keyToUse, row.ciphertext, row.iv);
+            loadedCards.push({ ...data, id: row.id });
+          } else if (row.record_type === 'snapshot') {
+            const data = await decryptJson<MonthlySnapshot>(keyToUse, row.ciphertext, row.iv);
+            loadedSnapshots.push({ ...data, id: row.id });
+          }
+        } catch {
+          // Skip unreadable records from a mismatched key gracefully
+        }
+      }
+
+      setLoans(loadedLoans);
+      setCards(loadedCards);
+      setSnapshots(loadedSnapshots);
+      setUserProfile(loadedProfile);
+      return loadedLoans.length + loadedCards.length + loadedSnapshots.length;
+    },
+    []
+  );
+
   const handleUnlocked = useCallback(
     async (payload: {
       userId: string;
@@ -209,69 +280,69 @@ export default function App() {
         setCards([]);
         setSnapshots([]);
         setUserProfile(null);
+        setHousehold(null);
+        setHouseholdKey(null);
         pushToast('Account created', 'success', 'Ready for your first record.');
         return;
       }
 
       setSyncing(true);
       try {
-        const rows = await fetchEncryptedRecords(payload.userId);
-        const loadedLoans: TermLoan[] = [];
-        const loadedCards: CreditCard[] = [];
-        const loadedSnapshots: MonthlySnapshot[] = [];
-        let loadedProfile: UserProfile | null = null;
+        let resolvedHh: HouseholdInfo | null = null;
+        let resolvedHhKey: CryptoKey | null = null;
 
-        for (const row of rows) {
-          if (row.record_type === 'loan') {
-            const data = await decryptJson<TermLoan>(payload.cryptoKey, row.ciphertext, row.iv);
-            loadedLoans.push({ ...data, id: row.id });
-          } else if (row.record_type === 'card') {
-            const data = await decryptJson<CreditCard>(payload.cryptoKey, row.ciphertext, row.iv);
-            loadedCards.push({ ...data, id: row.id });
-          } else if (row.record_type === 'snapshot') {
-            const data = await decryptJson<MonthlySnapshot>(
+        const membership = await fetchMyHouseholdMembership(payload.userId);
+        if (membership) {
+          try {
+            const wrapped = await decryptJson<{ key: string }>(
               payload.cryptoKey,
-              row.ciphertext,
-              row.iv
+              membership.wrapped_key,
+              membership.wrapped_key_iv
             );
-            loadedSnapshots.push({ ...data, id: row.id });
-          } else if (row.record_type === 'profile') {
-            const data = await decryptJson<UserProfile>(payload.cryptoKey, row.ciphertext, row.iv);
-            loadedProfile = { ...data, id: row.id };
+            resolvedHhKey = await importHouseholdKey(wrapped.key);
+            resolvedHh = await fetchHouseholdInfo(membership.household_id, membership.role);
+          } catch {
+            // Fall back to personal key if household unwrap fails
           }
         }
 
-        setLoans(loadedLoans);
-        setCards(loadedCards);
-        setSnapshots(loadedSnapshots);
-        setUserProfile(loadedProfile);
-        pushToast(
-          'Signed in',
-          'success',
-          `${loadedLoans.length + loadedCards.length + loadedSnapshots.length} records loaded.`
+        setHousehold(resolvedHh);
+        setHouseholdKey(resolvedHhKey);
+
+        const count = await loadVaultData(
+          payload.userId,
+          payload.cryptoKey,
+          resolvedHhKey,
+          resolvedHh?.id ?? null
         );
+        pushToast('Signed in', 'success', `${count} records loaded.`);
       } catch (err) {
         pushToast(
           'Decryption warning',
           'error',
-          err instanceof Error ? err.message : 'Unable to decrypt one or more records.'
+          err instanceof Error ? err.message : 'Unable to load records.'
         );
       } finally {
         setSyncing(false);
       }
     },
-    [pushToast]
+    [loadVaultData, pushToast]
   );
 
   const persistEncryptedRecord = useCallback(
     async <T extends { id: string }>(type: RecordType, record: T) => {
       if (!cryptoKey || !userId) throw new Error('Please sign in to save changes.');
+      const isPersonal = type === 'profile';
+      const keyToUse = isPersonal ? cryptoKey : dataKey;
+      if (!keyToUse) throw new Error('Please sign in to save changes.');
+
       setSyncing(true);
       try {
-        const { ciphertext, iv } = await encryptJson(cryptoKey, record);
+        const { ciphertext, iv } = await encryptJson(keyToUse, record);
         await upsertEncryptedRecord({
           id: record.id,
           user_id: userId,
+          household_id: isPersonal ? null : activeHouseholdId,
           record_type: type,
           ciphertext,
           iv,
@@ -280,7 +351,7 @@ export default function App() {
         setSyncing(false);
       }
     },
-    [cryptoKey, userId]
+    [cryptoKey, dataKey, userId, activeHouseholdId]
   );
 
   // Loan handlers
@@ -388,12 +459,176 @@ export default function App() {
     }
   };
 
+  // Shared Household handlers
+  const handleCreateHousehold = async (params: { name: string; passphrase: string }) => {
+    if (!cryptoKey || !userId) throw new Error('Please sign in first.');
+    setSyncing(true);
+    try {
+      const rawHhKey = await generateHouseholdKeyRaw();
+      const newHhKey = await importHouseholdKey(rawHhKey);
+      const ownerWrap = await encryptJson(cryptoKey, { key: rawHhKey });
+
+      const inviteSalt = generateSaltBase64();
+      const inviteDeriveKey = await deriveVaultKey(params.passphrase, inviteSalt);
+      const inviteWrap = await encryptJson(inviteDeriveKey, { key: rawHhKey });
+
+      const codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      const bytes = new Uint8Array(4);
+      crypto.getRandomValues(bytes);
+      const inviteCode = `PX-${Array.from(bytes, (b) => codeChars[b % codeChars.length]).join('')}`;
+
+      const hhId = await createHouseholdRecord({
+        name: params.name,
+        invite_code: inviteCode,
+        invite_salt: inviteSalt,
+        invite_wrapped_key: inviteWrap.ciphertext,
+        invite_iv: inviteWrap.iv,
+        created_by: userId,
+        username,
+        owner_wrapped_key: ownerWrap.ciphertext,
+        owner_wrapped_key_iv: ownerWrap.iv,
+      });
+
+      // Re-encrypt existing loans, cards & snapshots under shared household key
+      for (const l of loans) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, l);
+        await upsertEncryptedRecord({
+          id: l.id,
+          user_id: userId,
+          household_id: hhId,
+          record_type: 'loan',
+          ciphertext,
+          iv,
+        });
+      }
+      for (const c of cards) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, c);
+        await upsertEncryptedRecord({
+          id: c.id,
+          user_id: userId,
+          household_id: hhId,
+          record_type: 'card',
+          ciphertext,
+          iv,
+        });
+      }
+      for (const s of snapshots) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, s);
+        await upsertEncryptedRecord({
+          id: s.id,
+          user_id: userId,
+          household_id: hhId,
+          record_type: 'snapshot',
+          ciphertext,
+          iv,
+        });
+      }
+
+      setHouseholdKey(newHhKey);
+      const info = await fetchHouseholdInfo(hhId, 'owner');
+      setHousehold(info);
+      pushToast('Household created', 'success', `Invite code: ${inviteCode}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleJoinHousehold = async (params: { code: string; passphrase: string }) => {
+    if (!cryptoKey || !userId) throw new Error('Please sign in first.');
+    setSyncing(true);
+    try {
+      const target = await lookupHouseholdByCode(params.code);
+      if (!target) throw new Error('Invite code not found.');
+
+      const inviteDeriveKey = await deriveVaultKey(params.passphrase, target.invite_salt);
+      let rawHhKey: string;
+      try {
+        const unwrapped = await decryptJson<{ key: string }>(
+          inviteDeriveKey,
+          target.invite_wrapped_key,
+          target.invite_iv
+        );
+        rawHhKey = unwrapped.key;
+      } catch {
+        throw new Error('Incorrect passphrase for this invite code.');
+      }
+
+      const newHhKey = await importHouseholdKey(rawHhKey);
+      const memberWrap = await encryptJson(cryptoKey, { key: rawHhKey });
+
+      await joinHouseholdMember({
+        household_id: target.id,
+        user_id: userId,
+        username,
+        wrapped_key: memberWrap.ciphertext,
+        wrapped_key_iv: memberWrap.iv,
+      });
+
+      // Migrate any existing personal records into the shared household
+      for (const l of loans) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, l);
+        await upsertEncryptedRecord({
+          id: l.id,
+          user_id: userId,
+          household_id: target.id,
+          record_type: 'loan',
+          ciphertext,
+          iv,
+        });
+      }
+      for (const c of cards) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, c);
+        await upsertEncryptedRecord({
+          id: c.id,
+          user_id: userId,
+          household_id: target.id,
+          record_type: 'card',
+          ciphertext,
+          iv,
+        });
+      }
+      for (const s of snapshots) {
+        const { ciphertext, iv } = await encryptJson(newHhKey, s);
+        await upsertEncryptedRecord({
+          id: s.id,
+          user_id: userId,
+          household_id: target.id,
+          record_type: 'snapshot',
+          ciphertext,
+          iv,
+        });
+      }
+
+      setHouseholdKey(newHhKey);
+      const info = await fetchHouseholdInfo(target.id, 'member');
+      setHousehold(info);
+      await loadVaultData(userId, cryptoKey, newHhKey, target.id);
+      pushToast('Joined household', 'success', `Connected to ${target.name}.`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleLeaveHousehold = async () => {
+    if (!household || !userId || !cryptoKey) return;
+    setSyncing(true);
+    try {
+      await leaveHouseholdMember(household.id, userId);
+      setHousehold(null);
+      setHouseholdKey(null);
+      await loadVaultData(userId, cryptoKey, null, null);
+      pushToast('Left household', 'info', 'Switched back to your personal space.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   // Delete single record
   const handleConfirmDelete = async () => {
     if (!deleteTarget || !userId) return;
     setSyncing(true);
     try {
-      await deleteEncryptedRecord(deleteTarget.id, userId);
+      await deleteEncryptedRecord(deleteTarget.id, userId, activeHouseholdId);
       if (deleteTarget.type === 'loan') {
         setLoans((prev) => prev.filter((l) => l.id !== deleteTarget.id));
       } else if (deleteTarget.type === 'card') {
@@ -414,7 +649,7 @@ export default function App() {
     if (!userId) return;
     setSyncing(true);
     try {
-      await deleteAllUserRecords(userId);
+      await deleteAllUserRecords(userId, activeHouseholdId);
       setLoans([]);
       setCards([]);
       setSnapshots([]);
@@ -479,6 +714,7 @@ export default function App() {
       const inCards = Array.isArray(parsed.cards) ? parsed.cards : [];
       const inSnaps = Array.isArray(parsed.snapshots) ? parsed.snapshots : [];
 
+      const keyToUse = dataKey ?? cryptoKey;
       const normalizedLoans: TermLoan[] = [];
       for (const l of inLoans) {
         if (!l || typeof l.name !== 'string') continue;
@@ -488,10 +724,11 @@ export default function App() {
           totalAmount: Math.max(0, Number(l.totalAmount) || 0),
           balanceAmount: Math.max(0, Number(l.balanceAmount) || 0),
         };
-        const { ciphertext, iv } = await encryptJson(cryptoKey, rec);
+        const { ciphertext, iv } = await encryptJson(keyToUse, rec);
         await upsertEncryptedRecord({
           id: rec.id,
           user_id: userId,
+          household_id: activeHouseholdId,
           record_type: 'loan',
           ciphertext,
           iv,
@@ -508,10 +745,11 @@ export default function App() {
           totalLimit: Math.max(0, Number(c.totalLimit) || 0),
           dueAmount: Math.max(0, Number(c.dueAmount) || 0),
         };
-        const { ciphertext, iv } = await encryptJson(cryptoKey, rec);
+        const { ciphertext, iv } = await encryptJson(keyToUse, rec);
         await upsertEncryptedRecord({
           id: rec.id,
           user_id: userId,
+          household_id: activeHouseholdId,
           record_type: 'card',
           ciphertext,
           iv,
@@ -535,10 +773,11 @@ export default function App() {
           loanDue: loanVal,
           cardDue: cardVal,
         };
-        const { ciphertext, iv } = await encryptJson(cryptoKey, rec);
+        const { ciphertext, iv } = await encryptJson(keyToUse, rec);
         await upsertEncryptedRecord({
           id: rec.id,
           user_id: userId,
+          household_id: activeHouseholdId,
           record_type: 'snapshot',
           ciphertext,
           iv,
@@ -677,11 +916,13 @@ export default function App() {
             open={profileOpen}
             username={username}
             profile={userProfile}
+            household={household}
             theme={theme}
             canInstallPwa={Boolean(installPrompt)}
             onClose={() => setProfileOpen(false)}
             onSaveProfile={handleSaveProfile}
             onChangeTheme={setTheme}
+            onOpenHousehold={() => setHouseholdOpen(true)}
             onOpenSecurity={() => setSecurityOpen(true)}
             onExportExcel={() => void handleExportExcel()}
             onExport={handleExport}
@@ -689,6 +930,16 @@ export default function App() {
             onInstallPwa={() => void handleInstallPwa()}
             onClearAll={() => setClearAllOpen(true)}
             onSignOut={() => void lockVault('manual')}
+          />
+
+          <HouseholdModal
+            open={householdOpen}
+            household={household}
+            currentUserId={userId ?? ''}
+            onClose={() => setHouseholdOpen(false)}
+            onCreate={handleCreateHousehold}
+            onJoin={handleJoinHousehold}
+            onLeave={handleLeaveHousehold}
           />
 
           {/* Modals */}
