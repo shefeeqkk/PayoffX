@@ -158,10 +158,14 @@ export async function fetchHouseholdInfo(
 ): Promise<HouseholdInfo | null> {
   const sb = getSupabaseClient();
   const [{ data: hData, error: hErr }, { data: mData, error: mErr }] = await Promise.all([
-    sb.from('households').select('id, name, invite_code').eq('id', householdId).maybeSingle(),
+    sb
+      .from('households')
+      .select('id, name, avatar_data_url, invite_code')
+      .eq('id', householdId)
+      .maybeSingle(),
     sb
       .from('household_members')
-      .select('user_id, username, role')
+      .select('user_id, username, role, designation')
       .eq('household_id', householdId)
       .order('joined_at', { ascending: true }),
   ]);
@@ -170,10 +174,29 @@ export async function fetchHouseholdInfo(
   return {
     id: hData.id,
     name: hData.name,
+    avatar_data_url: hData.avatar_data_url ?? null,
     invite_code: hData.invite_code,
     role: myRole,
     members: (mData ?? []) as HouseholdInfo['members'],
   };
+}
+
+export async function updateHouseholdDetails(params: {
+  householdId: string;
+  name: string;
+  avatar_data_url?: string | null;
+}): Promise<void> {
+  const sb = getSupabaseClient();
+  const { error } = await sb
+    .from('households')
+    .update({
+      name: params.name,
+      avatar_data_url: params.avatar_data_url ?? null,
+    })
+    .eq('id', params.householdId);
+  if (error) {
+    throw new Error(error.message ?? 'Unable to update household details.');
+  }
 }
 
 export async function createHouseholdRecord(params: {
@@ -210,6 +233,7 @@ export async function createHouseholdRecord(params: {
     user_id: params.created_by,
     username: params.username,
     role: 'owner',
+    designation: 'Owner',
     wrapped_key: params.owner_wrapped_key,
     wrapped_key_iv: params.owner_wrapped_key_iv,
   });
@@ -249,6 +273,7 @@ export async function joinHouseholdMember(params: {
   household_id: string;
   user_id: string;
   username: string;
+  designation: string;
   wrapped_key: string;
   wrapped_key_iv: string;
 }): Promise<void> {
@@ -258,11 +283,28 @@ export async function joinHouseholdMember(params: {
     user_id: params.user_id,
     username: params.username,
     role: 'member',
+    designation: params.designation || 'Member',
     wrapped_key: params.wrapped_key,
     wrapped_key_iv: params.wrapped_key_iv,
   });
   if (error) {
     throw new Error(error.message ?? 'Unable to join household.');
+  }
+}
+
+export async function updateMemberDesignation(params: {
+  householdId: string;
+  userId: string;
+  designation: string;
+}): Promise<void> {
+  const sb = getSupabaseClient();
+  const { error } = await sb
+    .from('household_members')
+    .update({ designation: params.designation.trim() || 'Member' })
+    .eq('household_id', params.householdId)
+    .eq('user_id', params.userId);
+  if (error) {
+    throw new Error(error.message ?? 'Unable to update member designation.');
   }
 }
 

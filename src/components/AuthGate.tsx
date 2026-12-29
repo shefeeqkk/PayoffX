@@ -2,10 +2,12 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronDown,
   Eye,
   EyeOff,
   KeyRound,
   Lock,
+  Users,
 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import {
@@ -27,9 +29,16 @@ import {
   isSupabaseConfigured,
 } from '../lib/supabase';
 import type { ThemeMode } from '../lib/theme';
+import { DesignationPicker } from './ui/DesignationPicker';
 import { PayoffXLogo } from './ui/PayoffXLogo';
 import { SpotlightCard } from './ui/SpotlightCard';
 import { ThemeToggle } from './ui/ThemeToggle';
+
+export interface PendingJoinHousehold {
+  code: string;
+  passphrase: string;
+  designation: string;
+}
 
 interface AuthGateProps {
   theme: ThemeMode;
@@ -39,6 +48,7 @@ interface AuthGateProps {
     username: string;
     cryptoKey: CryptoKey;
     isNewVault: boolean;
+    pendingJoinHousehold?: PendingJoinHousehold;
   }) => void;
 }
 
@@ -55,6 +65,12 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Optional join household during Create Account
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [hhCode, setHhCode] = useState('');
+  const [hhPassphrase, setHhPassphrase] = useState('');
+  const [hhDesignation, setHhDesignation] = useState('Spouse');
+
   // Optional TOTP MFA challenge state
   const [mfaRequired, setMfaRequired] = useState(false);
   const [mfaFactorId, setMfaFactorId] = useState<string | null>(null);
@@ -70,6 +86,9 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
     setErrorMsg(null);
     setPassword('');
     setConfirmPassword('');
+    setJoinOpen(false);
+    setHhCode('');
+    setHhPassphrase('');
     setMfaRequired(false);
     setMfaCode('');
   };
@@ -174,11 +193,20 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
 
         setPassword('');
         setConfirmPassword('');
+        const pendingJoin =
+          joinOpen && hhCode.trim() && hhPassphrase.trim()
+            ? {
+                code: hhCode.trim().toUpperCase(),
+                passphrase: hhPassphrase.trim(),
+                designation: hhDesignation.trim() || 'Member',
+              }
+            : undefined;
         onUnlocked({
           userId: data.user.id,
           username: normalized,
           cryptoKey,
           isNewVault: true,
+          pendingJoinHousehold: pendingJoin,
         });
       } catch (err) {
         setErrorMsg(
@@ -402,24 +430,89 @@ export function AuthGate({ theme, onToggleTheme, onUnlocked }: AuthGateProps) {
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
                       transition={{ duration: 0.2 }}
-                      className="overflow-hidden"
+                      className="space-y-4 overflow-hidden"
                     >
-                      <label
-                        htmlFor="vault-confirm-password"
-                        className="mb-1.5 block text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-400"
-                      >
-                        Confirm Password
-                      </label>
-                      <input
-                        id="vault-confirm-password"
-                        type={showPassword ? 'text' : 'password'}
-                        autoComplete="new-password"
-                        required
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter your password"
-                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-indigo-400/60 dark:focus:bg-black/40 dark:focus:ring-indigo-500/25"
-                      />
+                      <div>
+                        <label
+                          htmlFor="vault-confirm-password"
+                          className="mb-1.5 block text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-400"
+                        >
+                          Confirm Password
+                        </label>
+                        <input
+                          id="vault-confirm-password"
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete="new-password"
+                          required
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter your password"
+                          className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600 dark:focus:border-indigo-400/60 dark:focus:bg-black/40 dark:focus:ring-indigo-500/25"
+                        />
+                      </div>
+
+                      {/* Optional Join Household */}
+                      <div className="rounded-xl border border-slate-200 bg-slate-50/70 dark:border-white/[0.08] dark:bg-black/25">
+                        <button
+                          type="button"
+                          onClick={() => setJoinOpen((v) => !v)}
+                          className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-medium text-slate-700 dark:text-zinc-200"
+                        >
+                          <span className="inline-flex items-center gap-2">
+                            <Users className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
+                            Join a household?{' '}
+                            <span className="font-normal text-slate-400 dark:text-zinc-500">
+                              (Optional)
+                            </span>
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 text-slate-400 transition-transform ${
+                              joinOpen ? 'rotate-180' : ''
+                            }`}
+                          />
+                        </button>
+                        {joinOpen && (
+                          <div className="space-y-3 border-t border-slate-200 px-3.5 py-3 dark:border-white/[0.08]">
+                            <div>
+                              <label
+                                htmlFor="signup-hh-code"
+                                className="mb-1 block text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-400"
+                              >
+                                Invite Code
+                              </label>
+                              <input
+                                id="signup-hh-code"
+                                type="text"
+                                value={hhCode}
+                                onChange={(e) => setHhCode(e.target.value.toUpperCase())}
+                                placeholder="PX-XXXX"
+                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 font-mono text-xs tracking-wider text-slate-900 uppercase placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="signup-hh-pass"
+                                className="mb-1 block text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-400"
+                              >
+                                Shared Passphrase
+                              </label>
+                              <input
+                                id="signup-hh-pass"
+                                type="password"
+                                value={hhPassphrase}
+                                onChange={(e) => setHhPassphrase(e.target.value)}
+                                placeholder="Enter shared passphrase"
+                                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-white/[0.1] dark:bg-black/40 dark:text-white dark:placeholder:text-zinc-600"
+                              />
+                            </div>
+                            <DesignationPicker
+                              label="Your Designation"
+                              value={hhDesignation}
+                              onChange={setHhDesignation}
+                            />
+                          </div>
+                        )}
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>

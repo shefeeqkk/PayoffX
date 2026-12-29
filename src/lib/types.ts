@@ -52,12 +52,14 @@ export interface VaultRecordRow {
 export interface HouseholdInfo {
   id: string;
   name: string;
+  avatar_data_url?: string | null;
   invite_code: string;
   role: 'owner' | 'member';
   members: Array<{
     user_id: string;
     username: string;
     role: 'owner' | 'member';
+    designation?: string;
   }>;
 }
 

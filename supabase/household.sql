@@ -5,6 +5,7 @@
 create table if not exists public.households (
   id uuid primary key default gen_random_uuid(),
   name text not null,
+  avatar_data_url text,
   invite_code text unique not null,
   invite_salt text not null,
   invite_wrapped_key text not null,
@@ -19,11 +20,19 @@ create table if not exists public.household_members (
   user_id uuid not null references auth.users(id) on delete cascade,
   username text not null default '',
   role text not null default 'member' check (role in ('owner', 'member')),
+  designation text not null default 'Member',
   wrapped_key text not null,
   wrapped_key_iv text not null,
   joined_at timestamptz not null default now(),
   primary key (household_id, user_id)
 );
+
+-- Idempotent upgrades for existing deployments
+alter table public.households
+  add column if not exists avatar_data_url text;
+
+alter table public.household_members
+  add column if not exists designation text not null default 'Member';
 
 -- 3. Add optional household_id to vault_records (null = personal/profile)
 alter table public.vault_records
@@ -105,6 +114,7 @@ alter table public.household_members enable row level security;
 
 drop policy if exists "hm_select_member" on public.household_members;
 drop policy if exists "hm_insert_self" on public.household_members;
+drop policy if exists "hm_update_owner_or_self" on public.household_members;
 drop policy if exists "hm_delete_self_or_owner" on public.household_members;
 
 create policy "hm_select_member"
@@ -114,6 +124,17 @@ create policy "hm_select_member"
 create policy "hm_insert_self"
   on public.household_members for insert
   with check (user_id = auth.uid());
+
+create policy "hm_update_owner_or_self"
+  on public.household_members for update
+  using (
+    user_id = auth.uid()
+    or household_id in (select id from public.households where created_by = auth.uid())
+  )
+  with check (
+    user_id = auth.uid()
+    or household_id in (select id from public.households where created_by = auth.uid())
+  );
 
 create policy "hm_delete_self_or_owner"
   on public.household_members for delete

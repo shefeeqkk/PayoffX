@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AuthGate } from './components/AuthGate';
+import { AuthGate, type PendingJoinHousehold } from './components/AuthGate';
 import { CardsSection } from './components/CardsSection';
 import { Header } from './components/Header';
 import { HouseholdModal } from './components/HouseholdModal';
@@ -41,6 +41,8 @@ import {
   joinHouseholdMember,
   leaveHouseholdMember,
   lookupHouseholdByCode,
+  updateHouseholdDetails,
+  updateMemberDesignation,
   upsertEncryptedRecord,
 } from './lib/supabase';
 import { applyTheme, getInitialTheme, type ThemeMode } from './lib/theme';
@@ -270,6 +272,7 @@ export default function App() {
       username: string;
       cryptoKey: CryptoKey;
       isNewVault: boolean;
+      pendingJoinHousehold?: PendingJoinHousehold;
     }) => {
       setUserId(payload.userId);
       setUsername(payload.username);
@@ -282,6 +285,49 @@ export default function App() {
         setUserProfile(null);
         setHousehold(null);
         setHouseholdKey(null);
+
+        if (payload.pendingJoinHousehold) {
+          setSyncing(true);
+          try {
+            const target = await lookupHouseholdByCode(payload.pendingJoinHousehold.code);
+            if (!target) throw new Error('Invite code not found.');
+            const inviteDeriveKey = await deriveVaultKey(
+              payload.pendingJoinHousehold.passphrase,
+              target.invite_salt
+            );
+            const unwrapped = await decryptJson<{ key: string }>(
+              inviteDeriveKey,
+              target.invite_wrapped_key,
+              target.invite_iv
+            );
+            const newHhKey = await importHouseholdKey(unwrapped.key);
+            const memberWrap = await encryptJson(payload.cryptoKey, { key: unwrapped.key });
+            await joinHouseholdMember({
+              household_id: target.id,
+              user_id: payload.userId,
+              username: payload.username,
+              designation: payload.pendingJoinHousehold.designation,
+              wrapped_key: memberWrap.ciphertext,
+              wrapped_key_iv: memberWrap.iv,
+            });
+            setHouseholdKey(newHhKey);
+            const info = await fetchHouseholdInfo(target.id, 'member');
+            setHousehold(info);
+            await loadVaultData(payload.userId, payload.cryptoKey, newHhKey, target.id);
+            pushToast('Account created & joined', 'success', `Connected to ${target.name}.`);
+            return;
+          } catch (err) {
+            pushToast(
+              'Account created (household join failed)',
+              'warning',
+              err instanceof Error ? err.message : 'Check invite code in Profile → Shared Household.'
+            );
+            return;
+          } finally {
+            setSyncing(false);
+          }
+        }
+
         pushToast('Account created', 'success', 'Ready for your first record.');
         return;
       }
@@ -533,7 +579,11 @@ export default function App() {
     }
   };
 
-  const handleJoinHousehold = async (params: { code: string; passphrase: string }) => {
+  const handleJoinHousehold = async (params: {
+    code: string;
+    passphrase: string;
+    designation: string;
+  }) => {
     if (!cryptoKey || !userId) throw new Error('Please sign in first.');
     setSyncing(true);
     try {
@@ -560,6 +610,7 @@ export default function App() {
         household_id: target.id,
         user_id: userId,
         username,
+        designation: params.designation,
         wrapped_key: memberWrap.ciphertext,
         wrapped_key_iv: memberWrap.iv,
       });
@@ -604,6 +655,59 @@ export default function App() {
       setHousehold(info);
       await loadVaultData(userId, cryptoKey, newHhKey, target.id);
       pushToast('Joined household', 'success', `Connected to ${target.name}.`);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleUpdateHouseholdDetails = async (params: {
+    name: string;
+    avatar_data_url?: string | null;
+  }) => {
+    if (!household) return;
+    setSyncing(true);
+    try {
+      await updateHouseholdDetails({
+        householdId: household.id,
+        name: params.name,
+        avatar_data_url: params.avatar_data_url,
+      });
+      const info = await fetchHouseholdInfo(household.id, household.role);
+      setHousehold(info);
+      pushToast('Household updated', 'success', params.name);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleUpdateMemberDesignation = async (params: {
+    userId: string;
+    designation: string;
+  }) => {
+    if (!household) return;
+    setSyncing(true);
+    try {
+      await updateMemberDesignation({
+        householdId: household.id,
+        userId: params.userId,
+        designation: params.designation,
+      });
+      const info = await fetchHouseholdInfo(household.id, household.role);
+      setHousehold(info);
+      pushToast('Designation updated', 'success', params.designation);
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleRemoveHouseholdMember = async (memberUserId: string, memberUsername: string) => {
+    if (!household) return;
+    setSyncing(true);
+    try {
+      await leaveHouseholdMember(household.id, memberUserId);
+      const info = await fetchHouseholdInfo(household.id, household.role);
+      setHousehold(info);
+      pushToast('Member removed', 'info', `@${memberUsername} removed from household.`);
     } finally {
       setSyncing(false);
     }
@@ -939,6 +1043,9 @@ export default function App() {
             onClose={() => setHouseholdOpen(false)}
             onCreate={handleCreateHousehold}
             onJoin={handleJoinHousehold}
+            onUpdateDetails={handleUpdateHouseholdDetails}
+            onUpdateMemberDesignation={handleUpdateMemberDesignation}
+            onRemoveMember={handleRemoveHouseholdMember}
             onLeave={handleLeaveHousehold}
           />
 
