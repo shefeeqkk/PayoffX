@@ -5,9 +5,11 @@ import {
   RefreshCw,
   Trash2,
 } from 'lucide-react';
+import { resolveInstitutionTheme } from '../lib/brandThemes';
 import { formatINR, formatPercent } from '../lib/format';
 import { computeCardMetrics } from '../lib/metrics';
 import type { CreditCard, UtilizationTier } from '../lib/types';
+import { InstitutionBadge, InstitutionWatermark } from './ui/InstitutionBrand';
 import { SpotlightCard, type SpotlightTone } from './ui/SpotlightCard';
 
 interface CardsSectionProps {
@@ -109,83 +111,102 @@ export function CardsSection({
           {cards.map((card) => {
             const { availableLimit, utilizationPercentage, healthTier } = computeCardMetrics(card);
             const tier = TIER_STYLES[healthTier];
+            const brand = resolveInstitutionTheme(card.name, 'card');
 
             return (
-              <SpotlightCard key={card.id} tone={tier.spot} className="flex flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
-                      {card.name}
-                    </h3>
-                    <span
-                      className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${tier.badge}`}
-                    >
-                      {tier.label} ·{' '}
-                      <span className="ml-1 font-mono tabular-nums">
-                        {formatPercent(utilizationPercentage)}
-                      </span>
-                    </span>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(card)}
-                      aria-label={`Edit ${card.name}`}
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-white/[0.07] dark:hover:text-zinc-200"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(card)}
-                      aria-label={`Delete ${card.name}`}
-                      className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
+              <SpotlightCard key={card.id} tone={tier.spot} className="group flex flex-col p-5">
+                {/* Brand background tint wash + watermark */}
+                <div
+                  className="pointer-events-none absolute inset-0 rounded-2xl dark:hidden"
+                  style={{ background: brand.tintLight }}
+                  aria-hidden="true"
+                />
+                <div
+                  className="pointer-events-none absolute inset-0 hidden rounded-2xl dark:block"
+                  style={{ background: brand.tintDark }}
+                  aria-hidden="true"
+                />
+                <InstitutionWatermark theme={brand} />
 
-                <div className="mt-5">
-                  <span className="text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-500">
-                    Current Due
-                  </span>
-                  <p className="mt-0.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums dark:text-white">
-                    {formatINR(card.dueAmount)}
-                  </p>
-                </div>
-
-                <div className="mt-4 space-y-1.5">
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-white/[0.06]">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ease-out ${tier.bar}`}
-                      style={{ width: `${Math.min(100, utilizationPercentage)}%` }}
-                    />
+                <div className="relative z-10 flex flex-1 flex-col">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <InstitutionBadge theme={brand} kind="card" />
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                          {card.name}
+                        </h3>
+                        <span
+                          className={`mt-1 inline-flex rounded-full border px-2 py-0.5 text-[10px] font-medium ${tier.badge}`}
+                        >
+                          {tier.label} ·{' '}
+                          <span className="ml-1 font-mono tabular-nums">
+                            {formatPercent(utilizationPercentage)}
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => onEdit(card)}
+                        aria-label={`Edit ${card.name}`}
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-white/80 hover:text-slate-700 dark:text-zinc-500 dark:hover:bg-white/[0.07] dark:hover:text-zinc-200"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(card)}
+                        aria-label={`Delete ${card.name}`}
+                        className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-500/15 dark:hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
-                    <span>
-                      Available:{' '}
-                      <span className="font-mono text-emerald-700 tabular-nums dark:text-emerald-300">
-                        {formatINR(availableLimit)}
-                      </span>
-                    </span>
-                    <span>
-                      Limit:{' '}
-                      <span className="font-mono text-slate-700 tabular-nums dark:text-zinc-300">
-                        {formatINR(card.totalLimit)}
-                      </span>
-                    </span>
-                  </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={() => onUpdateAvailableLimit(card)}
-                  className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  <span>Update Available Limit</span>
-                </button>
+                  <div className="mt-5">
+                    <span className="text-[11px] font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-500">
+                      Current Due
+                    </span>
+                    <p className="mt-0.5 font-mono text-2xl font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {formatINR(card.dueAmount)}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 space-y-1.5">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-900/[0.08] dark:bg-white/[0.08]">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ease-out ${tier.bar}`}
+                        style={{ width: `${Math.min(100, utilizationPercentage)}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-zinc-400">
+                      <span>
+                        Available:{' '}
+                        <span className="font-mono text-emerald-700 tabular-nums dark:text-emerald-300">
+                          {formatINR(availableLimit)}
+                        </span>
+                      </span>
+                      <span>
+                        Limit:{' '}
+                        <span className="font-mono text-slate-700 tabular-nums dark:text-zinc-300">
+                          {formatINR(card.totalLimit)}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onUpdateAvailableLimit(card)}
+                    className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200/90 bg-white/80 px-3 py-2 text-xs font-medium text-amber-800 backdrop-blur-xs transition-colors hover:bg-amber-50 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>Update Available Limit</span>
+                  </button>
+                </div>
               </SpotlightCard>
             );
           })}
