@@ -28,6 +28,8 @@ export interface InstitutionTheme {
   shortLabel: string;
   accentHex: string;
   secondaryHex: string;
+  logoSrc?: string;
+  logoShape?: 'square' | 'wide';
   tintLight: string;
   tintDark: string;
   borderLight: string;
@@ -37,123 +39,135 @@ export interface InstitutionTheme {
 const THEMES: Record<InstitutionId, InstitutionTheme> = {
   hdfc: {
     id: 'hdfc',
-    shortLabel: 'HDFC',
+    shortLabel: 'HDFC Bank',
     accentHex: '#004C8F',
     secondaryHex: '#ED232A',
+    logoSrc: '/logos/hdfc.svg',
+    logoShape: 'wide',
     tintLight:
-      'linear-gradient(135deg, rgba(0,76,143,0.085) 0%, rgba(255,255,255,0) 58%, rgba(237,35,42,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,76,143,0.16) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(237,35,42,0.10) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(0,115,214,0.18) 0%, rgba(18,18,21,0) 58%, rgba(237,35,42,0.12) 100%)',
-    borderLight: 'rgba(0,76,143,0.22)',
-    borderDark: 'rgba(56,140,220,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,115,214,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(237,35,42,0.16) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(0,76,143,0.26)',
+    borderDark: 'rgba(56,140,220,0.34)',
   },
   sbi: {
     id: 'sbi',
     shortLabel: 'SBI',
     accentHex: '#1A73E8',
     secondaryHex: '#0B4A99',
+    logoSrc: '/logos/sbi.svg',
+    logoShape: 'square',
     tintLight:
-      'linear-gradient(135deg, rgba(26,115,232,0.09) 0%, rgba(255,255,255,0) 60%, rgba(14,165,233,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(26,115,232,0.18) 0%, rgba(255,255,255,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(14,165,233,0.11) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(26,115,232,0.20) 0%, rgba(18,18,21,0) 62%, rgba(56,189,248,0.10) 100%)',
-    borderLight: 'rgba(26,115,232,0.24)',
-    borderDark: 'rgba(56,189,248,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(26,115,232,0.28) 0%, rgba(18,18,21,0) 62%), radial-gradient(90% 80% at 4% 96%, rgba(56,189,248,0.14) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(26,115,232,0.28)',
+    borderDark: 'rgba(56,189,248,0.34)',
   },
   icici: {
     id: 'icici',
-    shortLabel: 'ICICI',
+    shortLabel: 'ICICI Bank',
     accentHex: '#F37021',
     secondaryHex: '#9E1F2E',
+    logoSrc: '/logos/icici.svg',
+    logoShape: 'wide',
     tintLight:
-      'linear-gradient(135deg, rgba(243,112,33,0.09) 0%, rgba(255,255,255,0) 58%, rgba(158,31,46,0.07) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(243,112,33,0.18) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(158,31,46,0.12) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(243,112,33,0.18) 0%, rgba(18,18,21,0) 58%, rgba(190,45,60,0.14) 100%)',
-    borderLight: 'rgba(243,112,33,0.26)',
-    borderDark: 'rgba(243,112,33,0.32)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(243,112,33,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(190,45,60,0.18) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(243,112,33,0.30)',
+    borderDark: 'rgba(243,112,33,0.36)',
   },
   indusind: {
     id: 'indusind',
-    shortLabel: 'INDUSIND',
+    shortLabel: 'IndusInd Bank',
     accentHex: '#98272A',
     secondaryHex: '#C59B27',
+    logoSrc: '/logos/indusind.svg',
+    logoShape: 'wide',
     tintLight:
-      'linear-gradient(135deg, rgba(152,39,42,0.09) 0%, rgba(255,255,255,0) 60%, rgba(197,155,39,0.07) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(152,39,42,0.17) 0%, rgba(255,255,255,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(197,155,39,0.13) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(185,55,60,0.20) 0%, rgba(18,18,21,0) 60%, rgba(217,175,55,0.10) 100%)',
-    borderLight: 'rgba(152,39,42,0.24)',
-    borderDark: 'rgba(220,90,95,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(185,55,60,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(217,175,55,0.14) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(152,39,42,0.28)',
+    borderDark: 'rgba(220,90,95,0.34)',
   },
   kudumbashree: {
     id: 'kudumbashree',
-    shortLabel: 'KUDUMBASHREE',
+    shortLabel: 'Kudumbashree',
     accentHex: '#0F766E',
     secondaryHex: '#D97706',
+    logoSrc: '/logos/kudumbashree.png',
+    logoShape: 'square',
     tintLight:
-      'linear-gradient(135deg, rgba(16,185,129,0.10) 0%, rgba(255,255,255,0) 58%, rgba(217,119,6,0.08) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(16,185,129,0.19) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(217,119,6,0.12) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(16,185,129,0.19) 0%, rgba(18,18,21,0) 58%, rgba(245,158,11,0.11) 100%)',
-    borderLight: 'rgba(15,118,110,0.24)',
-    borderDark: 'rgba(52,211,153,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(16,185,129,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(245,158,11,0.14) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(15,118,110,0.28)',
+    borderDark: 'rgba(52,211,153,0.34)',
   },
   axis: {
     id: 'axis',
-    shortLabel: 'AXIS',
+    shortLabel: 'Axis Bank',
     accentHex: '#97144D',
     secondaryHex: '#D946EF',
+    logoSrc: '/logos/axis.svg',
+    logoShape: 'wide',
     tintLight:
-      'linear-gradient(135deg, rgba(151,20,77,0.09) 0%, rgba(255,255,255,0) 60%, rgba(151,20,77,0.04) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(151,20,77,0.17) 0%, rgba(255,255,255,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(217,70,239,0.08) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(190,45,105,0.20) 0%, rgba(18,18,21,0) 62%, rgba(190,45,105,0.08) 100%)',
-    borderLight: 'rgba(151,20,77,0.24)',
-    borderDark: 'rgba(220,75,135,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(190,45,105,0.26) 0%, rgba(18,18,21,0) 62%), radial-gradient(90% 80% at 4% 96%, rgba(190,45,105,0.12) 0%, rgba(18,18,21,0) 55%)',
+    borderLight: 'rgba(151,20,77,0.26)',
+    borderDark: 'rgba(220,75,135,0.32)',
   },
   kotak: {
     id: 'kotak',
-    shortLabel: 'KOTAK',
+    shortLabel: 'Kotak',
     accentHex: '#ED1C24',
     secondaryHex: '#003874',
     tintLight:
-      'linear-gradient(135deg, rgba(237,28,36,0.08) 0%, rgba(255,255,255,0) 58%, rgba(0,56,116,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(237,28,36,0.15) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(0,56,116,0.10) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(237,28,36,0.17) 0%, rgba(18,18,21,0) 58%, rgba(56,115,200,0.12) 100%)',
-    borderLight: 'rgba(237,28,36,0.22)',
-    borderDark: 'rgba(248,113,113,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(237,28,36,0.22) 0%, rgba(18,18,21,0) 58%, rgba(56,115,200,0.12) 100%)',
+    borderLight: 'rgba(237,28,36,0.24)',
+    borderDark: 'rgba(248,113,113,0.30)',
   },
   federal: {
     id: 'federal',
-    shortLabel: 'FEDERAL',
+    shortLabel: 'Federal Bank',
     accentHex: '#004E9A',
     secondaryHex: '#F9B208',
     tintLight:
-      'linear-gradient(135deg, rgba(0,78,154,0.09) 0%, rgba(255,255,255,0) 58%, rgba(249,178,8,0.09) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,78,154,0.16) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(249,178,8,0.13) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(0,112,214,0.18) 0%, rgba(18,18,21,0) 58%, rgba(249,178,8,0.11) 100%)',
-    borderLight: 'rgba(0,78,154,0.24)',
-    borderDark: 'rgba(56,140,220,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,112,214,0.24) 0%, rgba(18,18,21,0) 58%, rgba(249,178,8,0.12) 100%)',
+    borderLight: 'rgba(0,78,154,0.26)',
+    borderDark: 'rgba(56,140,220,0.30)',
   },
   canara: {
     id: 'canara',
-    shortLabel: 'CANARA',
+    shortLabel: 'Canara Bank',
     accentHex: '#00AEEF',
     secondaryHex: '#F7B500',
     tintLight:
-      'linear-gradient(135deg, rgba(0,174,239,0.09) 0%, rgba(255,255,255,0) 60%, rgba(247,181,0,0.08) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,174,239,0.16) 0%, rgba(255,255,255,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(247,181,0,0.12) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(0,174,239,0.18) 0%, rgba(18,18,21,0) 60%, rgba(247,181,0,0.10) 100%)',
-    borderLight: 'rgba(0,174,239,0.26)',
-    borderDark: 'rgba(56,189,248,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,174,239,0.22) 0%, rgba(18,18,21,0) 60%, rgba(247,181,0,0.12) 100%)',
+    borderLight: 'rgba(0,174,239,0.28)',
+    borderDark: 'rgba(56,189,248,0.32)',
   },
   bob: {
     id: 'bob',
-    shortLabel: 'BOB',
+    shortLabel: 'Bank of Baroda',
     accentHex: '#F26522',
     secondaryHex: '#B4420F',
     tintLight:
-      'linear-gradient(135deg, rgba(242,101,34,0.09) 0%, rgba(255,255,255,0) 62%, rgba(242,101,34,0.04) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(242,101,34,0.16) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(242,101,34,0.19) 0%, rgba(18,18,21,0) 62%, rgba(242,101,34,0.08) 100%)',
-    borderLight: 'rgba(242,101,34,0.25)',
-    borderDark: 'rgba(251,146,60,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(242,101,34,0.24) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(242,101,34,0.26)',
+    borderDark: 'rgba(251,146,60,0.32)',
   },
   pnb: {
     id: 'pnb',
@@ -161,71 +175,71 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
     accentHex: '#A20A3A',
     secondaryHex: '#F7A81B',
     tintLight:
-      'linear-gradient(135deg, rgba(162,10,58,0.09) 0%, rgba(255,255,255,0) 58%, rgba(247,168,27,0.08) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(162,10,58,0.16) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(247,168,27,0.12) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(195,40,85,0.20) 0%, rgba(18,18,21,0) 58%, rgba(247,168,27,0.11) 100%)',
-    borderLight: 'rgba(162,10,58,0.24)',
-    borderDark: 'rgba(244,114,182,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(195,40,85,0.24) 0%, rgba(18,18,21,0) 58%)',
+    borderLight: 'rgba(162,10,58,0.26)',
+    borderDark: 'rgba(244,114,182,0.30)',
   },
   idfc: {
     id: 'idfc',
-    shortLabel: 'IDFC',
+    shortLabel: 'IDFC First',
     accentHex: '#9C1D26',
     secondaryHex: '#64748B',
     tintLight:
-      'linear-gradient(135deg, rgba(156,29,38,0.09) 0%, rgba(255,255,255,0) 62%, rgba(100,116,139,0.05) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(156,29,38,0.16) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(190,45,55,0.20) 0%, rgba(18,18,21,0) 62%, rgba(148,163,184,0.08) 100%)',
-    borderLight: 'rgba(156,29,38,0.24)',
-    borderDark: 'rgba(248,113,113,0.26)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(190,45,55,0.24) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(156,29,38,0.26)',
+    borderDark: 'rgba(248,113,113,0.30)',
   },
   rbl: {
     id: 'rbl',
-    shortLabel: 'RBL',
+    shortLabel: 'RBL Bank',
     accentHex: '#1D4ED8',
     secondaryHex: '#DC2626',
     tintLight:
-      'linear-gradient(135deg, rgba(29,78,216,0.08) 0%, rgba(255,255,255,0) 58%, rgba(220,38,38,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(29,78,216,0.15) 0%, rgba(255,255,255,0) 58%), radial-gradient(90% 80% at 4% 96%, rgba(220,38,38,0.10) 0%, rgba(255,255,255,0) 55%)',
     tintDark:
-      'linear-gradient(135deg, rgba(59,130,246,0.18) 0%, rgba(18,18,21,0) 58%, rgba(220,38,38,0.12) 100%)',
-    borderLight: 'rgba(29,78,216,0.22)',
-    borderDark: 'rgba(96,165,250,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(59,130,246,0.24) 0%, rgba(18,18,21,0) 58%)',
+    borderLight: 'rgba(29,78,216,0.24)',
+    borderDark: 'rgba(96,165,250,0.30)',
   },
   bajaj: {
     id: 'bajaj',
-    shortLabel: 'BAJAJ',
+    shortLabel: 'Bajaj Finserv',
     accentHex: '#005BAC',
     secondaryHex: '#0EA5E9',
     tintLight:
-      'linear-gradient(135deg, rgba(0,91,172,0.09) 0%, rgba(255,255,255,0) 62%, rgba(14,165,233,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,91,172,0.16) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(0,115,214,0.20) 0%, rgba(18,18,21,0) 62%, rgba(56,189,248,0.10) 100%)',
-    borderLight: 'rgba(0,91,172,0.24)',
-    borderDark: 'rgba(56,189,248,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,115,214,0.24) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(0,91,172,0.26)',
+    borderDark: 'rgba(56,189,248,0.30)',
   },
   onecard: {
     id: 'onecard',
-    shortLabel: 'ONE',
+    shortLabel: 'OneCard',
     accentHex: '#334155',
     secondaryHex: '#6366F1',
     tintLight:
-      'linear-gradient(135deg, rgba(51,65,85,0.08) 0%, rgba(255,255,255,0) 58%, rgba(99,102,241,0.07) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(99,102,241,0.15) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(148,163,184,0.14) 0%, rgba(18,18,21,0) 58%, rgba(99,102,241,0.16) 100%)',
-    borderLight: 'rgba(51,65,85,0.22)',
-    borderDark: 'rgba(148,163,184,0.26)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(99,102,241,0.22) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(51,65,85,0.24)',
+    borderDark: 'rgba(148,163,184,0.28)',
   },
   amex: {
     id: 'amex',
-    shortLabel: 'AMEX',
+    shortLabel: 'Amex',
     accentHex: '#006FCF',
     secondaryHex: '#0284C7',
     tintLight:
-      'linear-gradient(135deg, rgba(0,111,207,0.09) 0%, rgba(255,255,255,0) 62%, rgba(14,165,233,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,111,207,0.16) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(0,111,207,0.20) 0%, rgba(18,18,21,0) 62%, rgba(56,189,248,0.10) 100%)',
-    borderLight: 'rgba(0,111,207,0.24)',
-    borderDark: 'rgba(56,189,248,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(0,111,207,0.24) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(0,111,207,0.26)',
+    borderDark: 'rgba(56,189,248,0.30)',
   },
   hsbc: {
     id: 'hsbc',
@@ -233,83 +247,83 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
     accentHex: '#DB0011',
     secondaryHex: '#475569',
     tintLight:
-      'linear-gradient(135deg, rgba(219,0,17,0.08) 0%, rgba(255,255,255,0) 62%, rgba(71,85,105,0.05) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(219,0,17,0.15) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(219,0,17,0.18) 0%, rgba(18,18,21,0) 62%, rgba(148,163,184,0.08) 100%)',
-    borderLight: 'rgba(219,0,17,0.22)',
-    borderDark: 'rgba(248,113,113,0.28)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(219,0,17,0.22) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(219,0,17,0.24)',
+    borderDark: 'rgba(248,113,113,0.30)',
   },
   'loan-home': {
     id: 'loan-home',
-    shortLabel: 'HOME',
+    shortLabel: 'Home Loan',
     accentHex: '#4F46E5',
     secondaryHex: '#0EA5E9',
     tintLight:
-      'linear-gradient(135deg, rgba(79,70,229,0.07) 0%, rgba(255,255,255,0) 62%, rgba(14,165,233,0.05) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(79,70,229,0.13) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(99,102,241,0.16) 0%, rgba(18,18,21,0) 62%, rgba(56,189,248,0.08) 100%)',
-    borderLight: 'rgba(79,70,229,0.20)',
-    borderDark: 'rgba(129,140,248,0.25)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(99,102,241,0.20) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(79,70,229,0.22)',
+    borderDark: 'rgba(129,140,248,0.28)',
   },
   'loan-auto': {
     id: 'loan-auto',
-    shortLabel: 'AUTO',
+    shortLabel: 'Auto Loan',
     accentHex: '#0284C7',
     secondaryHex: '#6366F1',
     tintLight:
-      'linear-gradient(135deg, rgba(2,132,199,0.07) 0%, rgba(255,255,255,0) 62%, rgba(99,102,241,0.05) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(2,132,199,0.13) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(14,165,233,0.16) 0%, rgba(18,18,21,0) 62%, rgba(99,102,241,0.08) 100%)',
-    borderLight: 'rgba(2,132,199,0.20)',
-    borderDark: 'rgba(56,189,248,0.25)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(14,165,233,0.20) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(2,132,199,0.22)',
+    borderDark: 'rgba(56,189,248,0.28)',
   },
   'loan-edu': {
     id: 'loan-edu',
-    shortLabel: 'EDU',
+    shortLabel: 'Education',
     accentHex: '#7C3AED',
     secondaryHex: '#6366F1',
     tintLight:
-      'linear-gradient(135deg, rgba(124,58,237,0.07) 0%, rgba(255,255,255,0) 62%, rgba(99,102,241,0.05) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(124,58,237,0.13) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(139,92,246,0.16) 0%, rgba(18,18,21,0) 62%, rgba(99,102,241,0.08) 100%)',
-    borderLight: 'rgba(124,58,237,0.20)',
-    borderDark: 'rgba(167,139,250,0.25)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(139,92,246,0.20) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(124,58,237,0.22)',
+    borderDark: 'rgba(167,139,250,0.28)',
   },
   'loan-gold': {
     id: 'loan-gold',
-    shortLabel: 'GOLD',
+    shortLabel: 'Gold Loan',
     accentHex: '#B45309',
     secondaryHex: '#F59E0B',
     tintLight:
-      'linear-gradient(135deg, rgba(217,119,6,0.09) 0%, rgba(255,255,255,0) 62%, rgba(245,158,11,0.06) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(217,119,6,0.16) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(245,158,11,0.16) 0%, rgba(18,18,21,0) 62%, rgba(251,191,36,0.08) 100%)',
-    borderLight: 'rgba(217,119,6,0.24)',
-    borderDark: 'rgba(251,191,36,0.26)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(245,158,11,0.20) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(217,119,6,0.26)',
+    borderDark: 'rgba(251,191,36,0.30)',
   },
   'loan-generic': {
     id: 'loan-generic',
-    shortLabel: 'LOAN',
+    shortLabel: 'Loan',
     accentHex: '#4F46E5',
     secondaryHex: '#10B981',
     tintLight:
-      'linear-gradient(135deg, rgba(79,70,229,0.06) 0%, rgba(255,255,255,0) 62%, rgba(16,185,129,0.04) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(79,70,229,0.11) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(99,102,241,0.14) 0%, rgba(18,18,21,0) 62%, rgba(16,185,129,0.07) 100%)',
-    borderLight: 'rgba(79,70,229,0.18)',
-    borderDark: 'rgba(129,140,248,0.22)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(99,102,241,0.18) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(79,70,229,0.20)',
+    borderDark: 'rgba(129,140,248,0.24)',
   },
   'card-generic': {
     id: 'card-generic',
-    shortLabel: 'CARD',
+    shortLabel: 'Card',
     accentHex: '#D97706',
     secondaryHex: '#6366F1',
     tintLight:
-      'linear-gradient(135deg, rgba(245,158,11,0.06) 0%, rgba(255,255,255,0) 62%, rgba(99,102,241,0.04) 100%)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(245,158,11,0.11) 0%, rgba(255,255,255,0) 62%)',
     tintDark:
-      'linear-gradient(135deg, rgba(245,158,11,0.13) 0%, rgba(18,18,21,0) 62%, rgba(99,102,241,0.07) 100%)',
-    borderLight: 'rgba(217,119,6,0.18)',
-    borderDark: 'rgba(251,191,36,0.22)',
+      'radial-gradient(120% 90% at 96% 8%, rgba(245,158,11,0.16) 0%, rgba(18,18,21,0) 62%)',
+    borderLight: 'rgba(217,119,6,0.20)',
+    borderDark: 'rgba(251,191,36,0.24)',
   },
 };
 

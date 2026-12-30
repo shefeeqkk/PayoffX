@@ -95,8 +95,10 @@ export function LoansSection({
 
                 <div className="relative z-10 flex flex-1 flex-col">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <InstitutionBadge theme={brand} kind="loan" />
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex items-center gap-2">
+                        <InstitutionBadge theme={brand} kind="loan" />
+                      </div>
                       <div className="min-w-0">
                         <h3 className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                           {loan.name}
