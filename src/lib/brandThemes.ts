@@ -34,6 +34,7 @@ export interface InstitutionTheme {
   tintDark: string;
   borderLight: string;
   borderDark: string;
+  cardGradient?: string;
 }
 
 const THEMES: Record<InstitutionId, InstitutionTheme> = {
@@ -50,6 +51,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(0,115,214,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(237,35,42,0.16) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(0,76,143,0.26)',
     borderDark: 'rgba(56,140,220,0.34)',
+    cardGradient: 'linear-gradient(135deg, #001F4D 0%, #004C8F 58%, #991B22 100%)',
   },
   sbi: {
     id: 'sbi',
@@ -64,6 +66,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(26,115,232,0.28) 0%, rgba(18,18,21,0) 62%), radial-gradient(90% 80% at 4% 96%, rgba(56,189,248,0.14) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(26,115,232,0.28)',
     borderDark: 'rgba(56,189,248,0.34)',
+    cardGradient: 'linear-gradient(135deg, #0B2D6E 0%, #1565C0 56%, #0EA5E9 100%)',
   },
   icici: {
     id: 'icici',
@@ -78,6 +81,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(243,112,33,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(190,45,60,0.18) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(243,112,33,0.30)',
     borderDark: 'rgba(243,112,33,0.36)',
+    cardGradient: 'linear-gradient(135deg, #4A1019 0%, #9E1F2E 52%, #E66215 100%)',
   },
   indusind: {
     id: 'indusind',
@@ -92,6 +96,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(185,55,60,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(217,175,55,0.14) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(152,39,42,0.28)',
     borderDark: 'rgba(220,90,95,0.34)',
+    cardGradient: 'linear-gradient(135deg, #2D0D11 0%, #7C1D24 58%, #9A7418 100%)',
   },
   kudumbashree: {
     id: 'kudumbashree',
@@ -106,6 +111,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(16,185,129,0.26) 0%, rgba(18,18,21,0) 60%), radial-gradient(90% 80% at 4% 96%, rgba(245,158,11,0.14) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(15,118,110,0.28)',
     borderDark: 'rgba(52,211,153,0.34)',
+    cardGradient: 'linear-gradient(135deg, #063832 0%, #0F766E 62%, #B45309 100%)',
   },
   axis: {
     id: 'axis',
@@ -120,6 +126,7 @@ const THEMES: Record<InstitutionId, InstitutionTheme> = {
       'radial-gradient(120% 90% at 96% 8%, rgba(190,45,105,0.26) 0%, rgba(18,18,21,0) 62%), radial-gradient(90% 80% at 4% 96%, rgba(190,45,105,0.12) 0%, rgba(18,18,21,0) 55%)',
     borderLight: 'rgba(151,20,77,0.26)',
     borderDark: 'rgba(220,75,135,0.32)',
+    cardGradient: 'linear-gradient(135deg, #3D0820 0%, #861143 60%, #B81F63 100%)',
   },
   kotak: {
     id: 'kotak',
