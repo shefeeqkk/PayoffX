@@ -18,6 +18,7 @@ import {
   LoanFormModal,
   SecurityModal,
   SnapshotFormModal,
+  UpdateAvailableLimitModal,
 } from './components/VaultModals';
 import {
   decryptJson,
@@ -124,8 +125,7 @@ export default function App() {
     initial: MonthlySnapshot | null;
   }>({ open: false, initial: null });
   const [loanPayTarget, setLoanPayTarget] = useState<TermLoan | null>(null);
-  const [cardPayTarget, setCardPayTarget] = useState<CreditCard | null>(null);
-  const [cardSpendTarget, setCardSpendTarget] = useState<CreditCard | null>(null);
+  const [cardLimitTarget, setCardLimitTarget] = useState<CreditCard | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: RecordType;
     id: string;
@@ -171,8 +171,7 @@ export default function App() {
       setCardModal({ open: false, initial: null });
       setSnapshotModal({ open: false, initial: null });
       setLoanPayTarget(null);
-      setCardPayTarget(null);
-      setCardSpendTarget(null);
+      setCardLimitTarget(null);
       setDeleteTarget(null);
       setClearAllOpen(false);
       setSecurityOpen(false);
@@ -480,26 +479,19 @@ export default function App() {
     pushToast(existing ? 'Card updated' : 'Card added', 'success', 'Saved securely to your account.');
   };
 
-  const handleCardPayBill = async (amount: number) => {
-    if (!cardPayTarget) return;
+  const handleUpdateAvailableLimit = async (availableLimit: number) => {
+    if (!cardLimitTarget) return;
     const updated: CreditCard = {
-      ...cardPayTarget,
-      dueAmount: Math.max(0, cardPayTarget.dueAmount - amount),
+      ...cardLimitTarget,
+      dueAmount: Math.max(0, cardLimitTarget.totalLimit - availableLimit),
     };
     await persistEncryptedRecord('card', updated);
     setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    pushToast('Bill payment recorded', 'success', `${formatINR(amount)} paid on ${updated.name}.`);
-  };
-
-  const handleCardAddSpend = async (amount: number) => {
-    if (!cardSpendTarget) return;
-    const updated: CreditCard = {
-      ...cardSpendTarget,
-      dueAmount: Math.max(0, cardSpendTarget.dueAmount + amount),
-    };
-    await persistEncryptedRecord('card', updated);
-    setCards((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
-    pushToast('Spend logged', 'info', `${formatINR(amount)} added to ${updated.name}.`);
+    pushToast(
+      'Available limit updated',
+      'success',
+      `${updated.name}: due is now ${formatINR(updated.dueAmount)}.`
+    );
   };
 
   // Snapshot handlers
@@ -1073,8 +1065,7 @@ export default function App() {
                     onDelete={(card) =>
                       setDeleteTarget({ type: 'card', id: card.id, label: card.name })
                     }
-                    onPayBill={(card) => setCardPayTarget(card)}
-                    onAddSpend={(card) => setCardSpendTarget(card)}
+                    onUpdateAvailableLimit={(card) => setCardLimitTarget(card)}
                   />
                 )}
 
@@ -1171,35 +1162,11 @@ export default function App() {
             onConfirm={handleLoanPayment}
           />
 
-          <AmountActionModal
-            open={Boolean(cardPayTarget)}
-            title="Pay Credit Card Bill"
-            subtitle={
-              cardPayTarget
-                ? `${cardPayTarget.name} · Current due ${formatINR(cardPayTarget.dueAmount)}`
-                : ''
-            }
-            amountLabel="Bill Payment (₹)"
-            submitLabel="Record Payment"
-            accentClass="bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-            fillAmount={cardPayTarget?.dueAmount}
-            onClose={() => setCardPayTarget(null)}
-            onConfirm={handleCardPayBill}
-          />
-
-          <AmountActionModal
-            open={Boolean(cardSpendTarget)}
-            title="Add Credit Card Spend"
-            subtitle={
-              cardSpendTarget
-                ? `${cardSpendTarget.name} · Current due ${formatINR(cardSpendTarget.dueAmount)}`
-                : ''
-            }
-            amountLabel="Spend Amount (₹)"
-            submitLabel="Add Spend"
-            accentClass="bg-amber-500 text-zinc-950 hover:bg-amber-400"
-            onClose={() => setCardSpendTarget(null)}
-            onConfirm={handleCardAddSpend}
+          <UpdateAvailableLimitModal
+            open={Boolean(cardLimitTarget)}
+            card={cardLimitTarget}
+            onClose={() => setCardLimitTarget(null)}
+            onConfirm={handleUpdateAvailableLimit}
           />
 
           <ConfirmModal

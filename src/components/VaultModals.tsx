@@ -508,6 +508,124 @@ export function SnapshotFormModal({
   );
 }
 
+/* ── Update Credit Card Available Limit Modal ───────────────────────── */
+
+export function UpdateAvailableLimitModal({
+  open,
+  card,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean;
+  card: CreditCard | null;
+  onClose: () => void;
+  onConfirm: (availableLimit: number) => Promise<void>;
+}) {
+  const [rawLimit, setRawLimit] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open || !card) return;
+    setRawLimit(String(Math.max(0, card.totalLimit - card.dueAmount)));
+    setError(null);
+  }, [open, card]);
+
+  const parsedAvailable = parsePositiveNumber(rawLimit);
+  const totalLimit = card?.totalLimit ?? 0;
+  const hasPreview = Number.isFinite(parsedAvailable) && parsedAvailable >= 0 && totalLimit > 0;
+  const calculatedDue = hasPreview ? Math.max(0, totalLimit - Math.min(totalLimit, parsedAvailable)) : 0;
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!card) return;
+    if (!Number.isFinite(parsedAvailable) || parsedAvailable < 0) {
+      return setError('Enter a valid available limit.');
+    }
+    if (parsedAvailable > card.totalLimit) {
+      return setError(`Available limit cannot exceed total limit (${formatINR(card.totalLimit)}).`);
+    }
+
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm(parsedAvailable);
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update available limit.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Update Available Limit"
+      subtitle={card ? `${card.name} · Total limit ${formatINR(card.totalLimit)}` : ''}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="update-avail-limit"
+              className="text-xs font-medium tracking-wide text-slate-500 uppercase dark:text-zinc-400"
+            >
+              Available Limit (₹)
+            </label>
+            {card && (
+              <button
+                type="button"
+                onClick={() => setRawLimit(String(card.totalLimit))}
+                className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+              >
+                Full Limit (₹0 Due)
+              </button>
+            )}
+          </div>
+          <input
+            id="update-avail-limit"
+            type="text"
+            inputMode="numeric"
+            required
+            autoFocus
+            value={rawLimit}
+            onChange={(e) => setRawLimit(e.target.value)}
+            placeholder="0"
+            className={`${INPUT_CLASS} font-mono text-base tabular-nums`}
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs dark:border-white/[0.08] dark:bg-black/30">
+          <span className="text-slate-500 dark:text-zinc-400">New Calculated Due</span>
+          <span className="font-mono text-sm font-semibold text-amber-700 tabular-nums dark:text-amber-300">
+            {formatINR(calculatedDue)}
+          </span>
+        </div>
+
+        {error && <p className="text-xs text-rose-600 dark:text-rose-300">{error}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.1] dark:bg-white/[0.03] dark:text-zinc-300 dark:hover:bg-white/[0.08]"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={busy}
+            className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-medium text-zinc-950 hover:bg-amber-400 disabled:opacity-50"
+          >
+            {busy ? 'Saving...' : 'Update Limit'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 /* ── Amount Adjustment Modal (Loan Payment / Card Pay Bill / Add Spend) */
 
 export function AmountActionModal({

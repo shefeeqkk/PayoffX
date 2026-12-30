@@ -1,9 +1,8 @@
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
   CreditCard as CreditCardIcon,
   Pencil,
   Plus,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import { formatINR, formatPercent } from '../lib/format';
@@ -16,8 +15,7 @@ interface CardsSectionProps {
   onAdd: () => void;
   onEdit: (card: CreditCard) => void;
   onDelete: (card: CreditCard) => void;
-  onPayBill: (card: CreditCard) => void;
-  onAddSpend: (card: CreditCard) => void;
+  onUpdateAvailableLimit: (card: CreditCard) => void;
 }
 
 const TIER_STYLES: Record<
@@ -52,8 +50,7 @@ export function CardsSection({
   onAdd,
   onEdit,
   onDelete,
-  onPayBill,
-  onAddSpend,
+  onUpdateAvailableLimit,
 }: CardsSectionProps) {
   return (
     <section aria-labelledby="credit-cards-heading" className="space-y-4">
@@ -181,25 +178,14 @@ export function CardsSection({
                   </div>
                 </div>
 
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onPayBill(card)}
-                    disabled={card.dueAmount <= 0}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-emerald-400/25 dark:bg-emerald-500/10 dark:text-emerald-200 dark:hover:bg-emerald-500/20"
-                  >
-                    <ArrowDownLeft className="h-3.5 w-3.5" />
-                    <span>Pay Bill</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onAddSpend(card)}
-                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
-                  >
-                    <ArrowUpRight className="h-3.5 w-3.5" />
-                    <span>Add Spend</span>
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdateAvailableLimit(card)}
+                  className="mt-5 inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-400/25 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  <span>Update Available Limit</span>
+                </button>
               </SpotlightCard>
             );
           })}
